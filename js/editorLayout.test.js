@@ -222,6 +222,11 @@ test("editor liga os controles novos aos mesmos campos do painel (um só caminho
   assert.match(video, /ctx\.isSectionOpen\?\.\(\)/);
   // o botão Vídeo não abre mais o painel
   assert.equal(/openSection: \(sec\) => openPropsSection/.test(editor), false);
+  // Mostrar balão desligado esconde o balão no canvas do editor, como no player
+  assert.match(editor, /step\.popover\?\.hidden === true/);
+  // abrir o popover de vídeo não troca o passo para vídeo; o campo do link fica visível para colar
+  assert.match(video, /if \(els\.wrap\) els\.wrap\.hidden = false/);
+  assert.equal(/if \(mediaKind\(\) === "image"\) choose\("video"\)/.test(video), false);
 });
 
 test("textos que apontavam para o painel à direita agora falam da edição na tela (pt, en, es)", () => {

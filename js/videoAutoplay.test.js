@@ -74,5 +74,5 @@ test("editor: sem a explicação do link; passo de vídeo esconde descrição, I
   assert.match(js, /if \(desc\) desc\.hidden = video;/);
   assert.match(js, /if \(posSec\) posSec\.hidden = video;/);
   assert.match(js, /const key = video \? "media\.stepName" : "props\.title";/);
-  assert.match(js, /step\.type === "slide" \|\| isVideoMedia\(step\)\) \{\s*pop\.hidden = true;/);
+  assert.match(js, /step\.type === "slide" \|\| isVideoMedia\(step\) \|\| step\.popover\?\.hidden === true\) \{\s*pop\.hidden = true;/);
 });

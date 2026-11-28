@@ -172,7 +172,9 @@ export function createStepVideoEditor(ctx) {
     const kind = mediaKind(step);
     paintMedia(kind);
     if (els.media) els.media.hidden = !kind;
-    els.wrap.hidden = kind !== "video";
+    // why: o campo do link mora no popover de vídeo — fica visível para colar o URL
+    // sem trocar o passo para "vídeo" só de abrir o popover (o toggle Imagem/Vídeo e o "Usar vídeo" é que trocam).
+    if (els.wrap) els.wrap.hidden = false;
     if (els.imageWrap) els.imageWrap.hidden = kind !== "image";
     const video = stepVideo(step);
     if (els.current) {
@@ -308,8 +310,7 @@ export function createStepVideoEditor(ctx) {
       return;
     }
     ctx.openSection?.("image");
-    if (mediaKind() === "image") choose("video");
-    else requestAnimationFrame(() => els.input?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => els.input?.focus({ preventScroll: true }));
   });
 
   return { sync, apply, remove, choose, mediaKind };

@@ -1557,8 +1557,8 @@ export function createEditor(ctx) {
     if (!pop) return;
     const step = currentStep();
     const editing = editingCanvas();
-    // why: passo com vídeo não tem balão no player — o editor também não mostra
-    if (!editing || !step || step.type === "slide" || isVideoMedia(step)) {
+    // why: passo com vídeo ou balão desligado ("Mostrar balão") não mostra o balão — igual ao player
+    if (!editing || !step || step.type === "slide" || isVideoMedia(step) || step.popover?.hidden === true) {
       pop.hidden = true;
       return;
     }
