@@ -127,7 +127,7 @@ export async function fetchVideoPoster(video, { fetchImpl = globalThis.fetch?.bi
 
 /**
  * @param {{ getDemo: Function, currentStep: Function, commit: Function, toast?: Function,
- *   newImageId: Function, defaultTitles?: Set<string>, openSection?: Function, onMediaAdded?: Function,
+ *   newImageId: Function, defaultTitles?: Set<string>, openSection?: Function, isSectionOpen?: Function, closeSection?: Function, onMediaAdded?: Function,
  *   fetchPoster?: Function, refresh?: Function }} ctx
  */
 export function createStepVideoEditor(ctx) {
@@ -303,6 +303,10 @@ export function createStepVideoEditor(ctx) {
     if (els.status?.classList.contains("is-error")) setStatus("");
   });
   els.stb?.addEventListener("click", () => {
+    if (ctx.isSectionOpen?.()) {
+      ctx.closeSection?.();
+      return;
+    }
     ctx.openSection?.("image");
     if (mediaKind() === "image") choose("video");
     else requestAnimationFrame(() => els.input?.focus({ preventScroll: true }));

@@ -3095,7 +3095,8 @@ body.is-presenting #topbar-actions-editor {
 }
 }
 
-.props label {
+.props label,
+.stb-pop label {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -3109,7 +3110,8 @@ body.is-presenting #topbar-actions-editor {
  * texto 0.8125rem igual a .btn, altura 34px, foco com o acento).
  * why: o input[type=url] do vídeo ficava fora da regra (borda/fonte do navegador, placeholder cortado).
  */
-.props {
+.props,
+.stb-pop {
   --props-field-h: 34px;
   --props-field-radius: 7px;
   --props-field-font: 0.8125rem;
@@ -3119,7 +3121,12 @@ body.is-presenting #topbar-actions-editor {
 .props input[type="number"],
 .props input[type="url"],
 .props select,
-.props textarea {
+.props textarea,
+.stb-pop input[type="text"],
+.stb-pop input[type="number"],
+.stb-pop input[type="url"],
+.stb-pop select,
+.stb-pop textarea {
   box-sizing: border-box;
   min-height: var(--props-field-h);
   border: 1px solid var(--ns-border);
@@ -3133,17 +3140,20 @@ body.is-presenting #topbar-actions-editor {
   background: var(--ns-input-bg);
 }
 
-.props textarea {
+.props textarea,
+.stb-pop textarea {
   line-height: 1.45;
   resize: vertical;
 }
 
-.props :is(input, textarea)::placeholder {
+.props :is(input, textarea)::placeholder,
+.stb-pop :is(input, textarea)::placeholder {
   color: var(--ns-muted);
   opacity: 1;
 }
 
-.props :is(input[type="text"], input[type="number"], input[type="url"], select, textarea):focus-visible {
+.props :is(input[type="text"], input[type="number"], input[type="url"], select, textarea):focus-visible,
+.stb-pop :is(input[type="text"], input[type="number"], input[type="url"], select, textarea):focus-visible {
   outline: 2px solid var(--ns-accent);
   outline-offset: 1px;
   border-color: var(--ns-accent);
@@ -9639,4 +9649,74 @@ body.is-presenting .blur-hint,
   outline: 2px solid var(--ns-accent, currentColor);
   outline-offset: 3px;
   border-radius: 2px;
+}
+
+/* Popovers da barra do passo: vídeo e Caminhos (antes só existiam no painel lateral) */
+.stb-pop {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 16px));
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+  padding: 12px;
+  background: var(--ns-panel);
+  color: var(--ns-ink);
+  border: 1px solid var(--ns-border);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+  font-size: 0.8125rem;
+}
+
+.stb-pop[hidden] {
+  display: none;
+}
+
+.stb-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stb-pop-head strong {
+  font-size: 0.8125rem;
+}
+
+.stb-pop-close {
+  width: 28px;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ns-muted);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.stb-pop-close:hover {
+  background: var(--ns-hover);
+  color: var(--ns-ink);
+}
+
+.stb-pop-close:focus-visible {
+  outline: 2px solid var(--ns-accent);
+  outline-offset: 1px;
+}
+
+.stb-btn.is-open {
+  background: var(--ns-hover);
+  border-color: var(--ns-border);
+}
+
+.stb-pop .checkbox {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  color: var(--ns-ink);
+  font-weight: 500;
 }

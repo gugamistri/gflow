@@ -801,7 +801,7 @@
               <button type="button" class="stb-btn" data-value="slide" title="Slide" aria-label="Slide" data-i18n-title="props.slide" data-i18n-aria="props.slide" aria-pressed="false"><svg aria-hidden="true"><use href="#i-slide"></use></svg></button>
             </div>
             <button type="button" class="stb-btn stb-screen-only" id="stb-image" title="Trocar imagem" aria-label="Trocar imagem" data-i18n-title="canvas.changeImage" data-i18n-aria="canvas.changeImage"><svg aria-hidden="true"><use href="#i-image-swap"></use></svg></button>
-            <button type="button" class="stb-btn stb-screen-only" id="stb-video" title="Vídeo do YouTube ou Vimeo" aria-label="Vídeo do YouTube ou Vimeo" data-i18n-title="video.toolbar" data-i18n-aria="video.toolbar" aria-pressed="false"><svg aria-hidden="true"><use href="#i-play"></use></svg></button>
+            <button type="button" class="stb-btn stb-screen-only" id="stb-video" aria-haspopup="dialog" aria-expanded="false" aria-controls="stb-video-pop" title="Vídeo do YouTube ou Vimeo" aria-label="Vídeo do YouTube ou Vimeo" data-i18n-title="video.toolbar" data-i18n-aria="video.toolbar" aria-pressed="false"><svg aria-hidden="true"><use href="#i-play"></use></svg></button>
             <button type="button" class="stb-btn stb-screen-only" id="stb-crop" title="Enquadrar" aria-label="Enquadrar" data-i18n-title="crop.tool" data-i18n-aria="crop.tool" aria-pressed="false"><svg aria-hidden="true"><use href="#i-crop"></use></svg></button>
             <button type="button" class="stb-btn stb-screen-only" id="stb-blur" title="Desfocar área" aria-label="Desfocar área" data-i18n-title="blur.tool" data-i18n-aria="blur.tool" aria-pressed="false"><svg aria-hidden="true"><use href="#i-blur"></use></svg></button>
           </div>
@@ -826,8 +826,10 @@
           <span class="stb-sep" aria-hidden="true"></span>
           <div class="stb-group" data-stb-group="interaction" data-stb-keep="2" role="group" aria-label="Interação" data-i18n-aria="stb.groupInteraction">
             <span class="stb-group-label" data-i18n="stb.groupInteraction">Interação</span>
+            <button type="button" class="stb-btn stb-screen-only" id="stb-balloon" title="Mostrar balão" aria-label="Mostrar balão" data-i18n-title="props.showPopover" data-i18n-aria="props.showPopover" aria-pressed="true"><svg aria-hidden="true"><use href="#i-message"></use></svg></button>
             <button type="button" class="stb-btn stb-screen-only" id="stb-simulate" title="Simular clique ao avançar" aria-label="Simular clique ao avançar" data-i18n-title="props.simulateClick" data-i18n-aria="props.simulateClick" aria-pressed="false"><svg aria-hidden="true"><use href="#i-cursor"></use></svg></button>
             <button type="button" class="stb-btn stb-screen-only" id="stb-zoom" title="Ampliar destaque" aria-label="Ampliar destaque" data-i18n-title="props.zoomHighlight" data-i18n-aria="props.zoomHighlight" aria-pressed="false"><svg aria-hidden="true"><use href="#i-zoom"></use></svg></button>
+            <button type="button" class="stb-btn stb-slide-only" id="stb-branching" title="Caminhos: escolha entre opções" aria-label="Caminhos: escolha entre opções" data-i18n-title="stb.branchTitle" data-i18n-aria="stb.branchTitle" aria-haspopup="dialog" aria-expanded="false" aria-controls="stb-branch-pop" hidden><svg aria-hidden="true"><use href="#i-branch"></use></svg><span class="stb-btn-text" data-i18n="stb.branch">Caminhos</span></button>
             <label class="stb-hold" title="Temporizador (s)" data-i18n-title="props.hold">
               <svg aria-hidden="true"><use href="#i-watch"></use></svg>
               <input type="number" id="stb-hold" min="1" max="120" step="1" aria-label="Temporizador (s)" data-i18n-aria="props.hold" />
@@ -854,6 +856,63 @@
               <svg aria-hidden="true"><use href="#i-panel-open"></use></svg>
               <span data-i18n="stb.openPanel">Abrir painel do passo</span>
             </button>
+          </div>
+        </div>
+        <div class="stb-pop stb-pop-video" id="stb-video-pop" role="dialog" aria-label="Vídeo do passo" data-i18n-aria="stb.videoPop" hidden>
+          <div class="stb-pop-head">
+            <strong data-i18n="stb.videoPopTitle">Vídeo do passo</strong>
+            <button type="button" class="stb-pop-close" data-stb-pop-close title="Fechar" aria-label="Fechar" data-i18n-title="stb.popClose" data-i18n-aria="stb.popClose">×</button>
+          </div>
+          <div class="topbar-modes type-toggle media-toggle" id="prop-media" role="radiogroup" aria-label="Mídia do passo" data-i18n-aria="media.label">
+        <button type="button" class="mode-btn" data-value="image" aria-pressed="true">
+          <svg class="btn-ico" aria-hidden="true"><use href="#i-image"></use></svg>
+          <span data-i18n="media.image">Imagem</span>
+        </button>
+        <button type="button" class="mode-btn" data-value="video" aria-pressed="false">
+          <svg class="btn-ico" aria-hidden="true"><use href="#i-play"></use></svg>
+          <span data-i18n="media.video">Vídeo</span>
+        </button>
+      </div>
+      <div id="wrap-video" class="video-link-field" hidden>
+        <label class="field-label" for="prop-video-url" data-i18n="video.fieldLabel">Link do YouTube ou Vimeo</label>
+        <div class="video-link-row">
+          <input type="url" id="prop-video-url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Cole o link aqui" data-i18n-placeholder="video.placeholder" aria-describedby="prop-video-status" />
+          <button type="button" class="btn btn-sm" id="btn-video-apply" data-i18n="video.add">Usar vídeo</button>
+        </div>
+        <p class="props-meta video-link-status" id="prop-video-status" role="status" aria-live="polite" hidden></p>
+        <div class="video-link-current">
+          <a class="video-link-chip" id="prop-video-current" target="_blank" rel="noopener noreferrer" hidden></a>
+        </div>
+      </div>
+        </div>
+        <div class="stb-pop stb-pop-branch" id="stb-branch-pop" role="dialog" aria-label="Caminhos" data-i18n-aria="stb.branchPop" hidden>
+          <div class="stb-pop-head">
+            <strong data-i18n="stb.branchPopTitle">Caminhos: escolha entre opções</strong>
+            <button type="button" class="stb-pop-close" data-stb-pop-close title="Fechar" aria-label="Fechar" data-i18n-title="stb.popClose" data-i18n-aria="stb.popClose">×</button>
+          </div>
+          <label class="checkbox" id="wrap-enable-branching">
+            <input type="checkbox" id="prop-enable-branching" role="switch" />
+            <span data-i18n="branching.enable">Bifurcar caminhos (Micro-branching)</span>
+          </label>
+          <div id="branching-fields" hidden>
+            <label>
+              <span data-i18n="branching.title">Título da pergunta</span>
+              <input type="text" id="prop-branch-title" placeholder="O que você gostaria de ver primeiro?" />
+            </label>
+            <label>
+              <span data-i18n="branching.subtitle">Subtítulo (opcional)</span>
+              <input type="text" id="prop-branch-subtitle" placeholder="Escolha uma opção abaixo" />
+            </label>
+            <div class="branching-options-list" id="branching-options-list">
+              <!-- Opções 1, 2 e opcional 3 -->
+            </div>
+            <button type="button" class="btn btn-sm" id="btn-add-branch-opt" data-i18n="branching.addOption">+ Adicionar 3ª opção</button>
+          </div>
+          <div id="branching-return-field">
+            <label class="checkbox" id="wrap-return-branch">
+              <input type="checkbox" id="prop-return-branch" role="switch" />
+              <span data-i18n="branching.returnToOptions">Ao concluir o passo, voltar às opções</span>
+            </label>
           </div>
         </div>
       </div>
@@ -893,7 +952,7 @@
         <div class="canvas-frame" id="canvas-frame">
           <img id="canvas-image" alt="" hidden />
           <button type="button" class="alt-chip" id="alt-chip" aria-haspopup="dialog" aria-expanded="false" aria-controls="alt-pop" hidden><span aria-hidden="true">ALT</span><span class="alt-chip-dot" aria-hidden="true"></span></button>
-          <div class="image-missing" id="canvas-missing" hidden data-i18n="canvas.missing">Tela sem imagem — escolha outra no painel à direita.</div>
+          <div class="image-missing" id="canvas-missing" hidden data-i18n="canvas.missing">Tela sem imagem — use Trocar imagem, acima.</div>
           <div class="slide-card" id="canvas-slide" hidden>
             <button type="button" class="slide-card-close" id="canvas-slide-close" aria-label="Fechar" data-i18n-aria="canvas.close">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -970,7 +1029,7 @@
       <div class="props-header">
         <h2 data-i18n="props.step">Passo</h2>
         <span class="props-pos" id="props-pos"></span>
-        <button type="button" class="btn btn-ghost btn-icon props-toggle" id="btn-props-toggle" aria-controls="props-body" aria-expanded="true" title="Recolher painel (Ctrl+\)" aria-label="Recolher painel" data-i18n-aria="panel.collapse">
+        <button type="button" class="btn btn-ghost btn-icon props-toggle" id="btn-props-toggle" aria-controls="props-body" aria-expanded="false" title="Abrir painel (Ctrl+\)" aria-label="Abrir painel" data-i18n-aria="panel.expand">
           <svg class="btn-ico props-toggle-ico-open" aria-hidden="true"><use href="#i-panel-close"></use></svg>
           <svg class="btn-ico props-toggle-ico-closed" aria-hidden="true"><use href="#i-panel-open"></use></svg>
         </button>
@@ -981,6 +1040,7 @@
         <button type="button" class="btn btn-ghost btn-icon" data-rail="narration" title="Narração" aria-label="Narração" data-i18n-title="props.caption" data-i18n-aria="props.caption"><svg class="btn-ico" aria-hidden="true"><use href="#i-mic"></use></svg></button>
         <button type="button" class="btn btn-ghost btn-icon" data-rail="playback" title="Reprodução" aria-label="Reprodução" data-i18n-title="panel.playback" data-i18n-aria="panel.playback"><svg class="btn-ico" aria-hidden="true"><use href="#i-cursor"></use></svg></button>
         <button type="button" class="btn btn-ghost btn-icon" data-rail="position" title="Posição" aria-label="Posição" data-i18n-title="panel.position" data-i18n-aria="panel.position"><svg class="btn-ico" aria-hidden="true"><use href="#i-message"></use></svg></button>
+        <button type="button" class="btn btn-ghost btn-icon" data-rail="branching" title="Caminhos" aria-label="Caminhos" data-i18n-title="stb.branch" data-i18n-aria="stb.branch" hidden><svg class="btn-ico" aria-hidden="true"><use href="#i-branch"></use></svg></button>
       </nav>
       <div class="props-body" id="props-body">
       <div class="topbar-modes type-toggle" id="prop-type" role="radiogroup" aria-label="Tipo" data-i18n-aria="props.type">
@@ -999,33 +1059,12 @@
           <span data-i18n="media.section">Mídia</span>
         </summary>
         <div class="props-section-body">
-      <div class="topbar-modes type-toggle media-toggle" id="prop-media" role="radiogroup" aria-label="Mídia do passo" data-i18n-aria="media.label">
-        <button type="button" class="mode-btn" data-value="image" aria-pressed="true">
-          <svg class="btn-ico" aria-hidden="true"><use href="#i-image"></use></svg>
-          <span data-i18n="media.image">Imagem</span>
-        </button>
-        <button type="button" class="mode-btn" data-value="video" aria-pressed="false">
-          <svg class="btn-ico" aria-hidden="true"><use href="#i-play"></use></svg>
-          <span data-i18n="media.video">Vídeo</span>
-        </button>
-      </div>
       <div id="wrap-image" class="image-picker-field">
                 <button type="button" class="image-pick-btn" id="btn-pick-image">
           <img id="prop-image-thumb" alt="" hidden />
           <span id="prop-image-name" data-i18n="props.chooseImage">Escolher imagem…</span>
         </button>
         <select id="prop-image" hidden></select>
-      </div>
-      <div id="wrap-video" class="video-link-field" hidden>
-        <label class="field-label" for="prop-video-url" data-i18n="video.fieldLabel">Link do YouTube ou Vimeo</label>
-        <div class="video-link-row">
-          <input type="url" id="prop-video-url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Cole o link aqui" data-i18n-placeholder="video.placeholder" aria-describedby="prop-video-status" />
-          <button type="button" class="btn btn-sm" id="btn-video-apply" data-i18n="video.add">Usar vídeo</button>
-        </div>
-        <p class="props-meta video-link-status" id="prop-video-status" role="status" aria-live="polite" hidden></p>
-        <div class="video-link-current">
-          <a class="video-link-chip" id="prop-video-current" target="_blank" rel="noopener noreferrer" hidden></a>
-        </div>
       </div>
         </div>
       </details>
@@ -1150,38 +1189,6 @@
           </button>
         </div>
       </div>
-        </div>
-      </details>
-      <details class="props-section" data-sec="branching" open>
-        <summary class="props-section-head">
-          <svg class="btn-ico" aria-hidden="true"><use href="#i-layers"></use></svg>
-          <span data-i18n="panel.branching">Caminhos (Branching)</span>
-        </summary>
-        <div class="props-section-body">
-          <label class="checkbox" id="wrap-enable-branching">
-            <input type="checkbox" id="prop-enable-branching" role="switch" />
-            <span data-i18n="branching.enable">Bifurcar caminhos (Micro-branching)</span>
-          </label>
-          <div id="branching-fields" hidden>
-            <label>
-              <span data-i18n="branching.title">Título da pergunta</span>
-              <input type="text" id="prop-branch-title" placeholder="O que você gostaria de ver primeiro?" />
-            </label>
-            <label>
-              <span data-i18n="branching.subtitle">Subtítulo (opcional)</span>
-              <input type="text" id="prop-branch-subtitle" placeholder="Escolha uma opção abaixo" />
-            </label>
-            <div class="branching-options-list" id="branching-options-list">
-              <!-- Opções 1, 2 e opcional 3 -->
-            </div>
-            <button type="button" class="btn btn-sm" id="btn-add-branch-opt" data-i18n="branching.addOption">+ Adicionar 3ª opção</button>
-          </div>
-          <div id="branching-return-field">
-            <label class="checkbox" id="wrap-return-branch">
-              <input type="checkbox" id="prop-return-branch" role="switch" />
-              <span data-i18n="branching.returnToOptions">Ao concluir o passo, voltar às opções</span>
-            </label>
-          </div>
         </div>
       </details>
       </div>
@@ -2754,6 +2761,9 @@
     </symbol>
     <symbol id="i-align-end" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
       <path d="M10 6h10M4 12h16M12 18h8"/>
+    </symbol>
+    <symbol id="i-branch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/>
     </symbol>
     <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="m12 2 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/>
