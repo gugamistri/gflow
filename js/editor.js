@@ -2262,13 +2262,21 @@ export function createEditor(ctx) {
     if (!anchor?.isConnected || anchor.closest(".stb-menu") || !anchor.getBoundingClientRect().width) anchor = els.stbMore;
     const a = anchor?.getBoundingClientRect();
     if (!a) return;
+    const bar = els.stepToolbar?.getBoundingClientRect();
     const pos = stbPopPosition(
-      a,
+      {
+        left: a.left,
+        right: a.right,
+        top: a.top,
+        // why: o popover fica inteiro abaixo da barra do passo, não só do botão âncora
+        bottom: Math.max(a.bottom, bar?.bottom ?? a.bottom),
+      },
       { width: pop.offsetWidth || 320, height: pop.offsetHeight || 200 },
       { width: window.innerWidth, height: window.innerHeight }
     );
     pop.style.left = `${pos.left}px`;
     pop.style.top = `${pos.top}px`;
+    pop.style.maxHeight = `${pos.maxHeight}px`;
   }
 
   function closeStbPops({ restoreFocus = false } = {}) {
@@ -2361,6 +2369,7 @@ export function createEditor(ctx) {
       optionHeading: (n) => t("branching.option", { n }),
       optionTitle: t("branching.optionTitle"),
       optionDesc: t("branching.optionDesc"),
+      addDescription: t("branching.addDescription"),
       goToScene: t("branching.goToScene"),
       removeOption: t("branching.removeOption"),
       sceneChoices,
@@ -5177,6 +5186,18 @@ export function createEditor(ctx) {
       applyBranchingFromForm();
     });
     els.branchingOptionsList?.addEventListener("click", (e) => {
+      const toggle = e.target.closest("[data-toggle-desc]");
+      if (toggle) {
+        const row = toggle.closest("[data-branch-opt]");
+        const wrap = row?.querySelector("[data-branch-desc]");
+        if (wrap) {
+          wrap.hidden = false;
+          toggle.remove();
+          wrap.querySelector("input")?.focus({ preventScroll: true });
+        }
+        requestAnimationFrame(placeStbPop);
+        return;
+      }
       const btn = e.target.closest("[data-remove-opt]");
       if (!btn) return;
       const step = currentStep();

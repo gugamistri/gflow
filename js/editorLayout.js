@@ -87,7 +87,8 @@ export function stbPopPosition(anchor, size, viewport, margin = 8, gap = 6) {
   let left = anchor.left;
   if (left + size.width > viewport.width - margin) left = anchor.right - size.width;
   left = Math.max(margin, Math.min(left, viewport.width - size.width - margin));
-  let top = anchor.bottom + gap;
-  if (top + size.height > viewport.height - margin) top = Math.max(margin, anchor.top - size.height - gap);
-  return { left: Math.round(left), top: Math.round(top) };
+  // why: sempre abaixo da barra do passo — se não cabe, o popover limita a altura e rola por dentro
+  const top = anchor.bottom + gap;
+  const maxHeight = Math.max(0, viewport.height - top - margin);
+  return { left: Math.round(left), top: Math.round(top), maxHeight: Math.round(maxHeight) };
 }

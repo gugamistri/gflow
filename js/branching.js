@@ -40,6 +40,7 @@ export function sceneChoicesHtml(items, selected) {
  *   optionHeading: (n: number) => string,
  *   optionTitle: string,
  *   optionDesc: string,
+ *   addDescription?: string,
  *   goToScene: string,
  *   removeOption: string,
  *   sceneChoices: (selected: number|null|undefined) => string,
@@ -53,24 +54,33 @@ export function branchingEditorOptionsHtml(opts, labels) {
       const canRemove = list.length > 2;
       const heading = escapeHtml(labels.optionHeading(idx + 1));
       const sceneChoices = labels.sceneChoices(opt?.targetScene);
+      const hasDesc = Boolean(String(opt?.description || "").trim());
+      const addDesc = escapeHtml(labels.addDescription || labels.optionDesc);
+      const descBlock = `
+          <div class="branching-option-desc" data-branch-desc${hasDesc ? "" : " hidden"}>
+            <label>
+              <span>${escapeHtml(labels.optionDesc)}</span>
+              <input type="text" data-branch-field="description" value="${escapeHtml(opt?.description || "")}" />
+            </label>
+          </div>
+          ${hasDesc ? "" : `<button type="button" class="branching-opt-desc-toggle" data-toggle-desc="${idx}">${addDesc}</button>`}`;
       return `
         <div class="branching-option-row" data-branch-opt="${idx}">
           <div class="branching-option-head">
             <strong>${heading}</strong>
             ${canRemove ? `<button type="button" class="btn btn-sm branching-opt-remove" data-remove-opt="${idx}" aria-label="${escapeHtml(labels.removeOption)}">×</button>` : ""}
           </div>
-          <label>
-            <span>${escapeHtml(labels.optionTitle)}</span>
-            <input type="text" data-branch-field="title" value="${escapeHtml(opt?.title || "")}" />
-          </label>
-          <label>
-            <span>${escapeHtml(labels.optionDesc)}</span>
-            <input type="text" data-branch-field="description" value="${escapeHtml(opt?.description || "")}" />
-          </label>
-          <label>
-            <span>${escapeHtml(labels.goToScene)}</span>
-            <select data-branch-field="targetScene">${sceneChoices}</select>
-          </label>
+          <div class="branching-option-main">
+            <label>
+              <span>${escapeHtml(labels.optionTitle)}</span>
+              <input type="text" data-branch-field="title" value="${escapeHtml(opt?.title || "")}" />
+            </label>
+            <label>
+              <span>${escapeHtml(labels.goToScene)}</span>
+              <select data-branch-field="targetScene">${sceneChoices}</select>
+            </label>
+          </div>
+          ${descBlock}
         </div>`;
     })
     .join("");

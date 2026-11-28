@@ -163,6 +163,9 @@ test("vídeo e Caminhos moram em popovers da barra do passo, fora do painel e fo
   for (const [name, part] of [["video", video], ["branch", branch]]) {
       assert.match(part, /role="dialog"[^>]*\shidden>/, name);
     assert.match(part, /data-stb-pop-close/, name);
+    assert.match(part, /class="stb-pop-head"/, name);
+    assert.match(part, /class="stb-pop-body"/, name);
+    assert.ok(part.indexOf("stb-pop-head") < part.indexOf("stb-pop-body"), `${name}: cabeçalho antes do corpo`);
   }
   // popovers ficam fora dos grupos: o "…" move só os grupos, nunca o popover aberto
   const groupsEnd = bar.indexOf('id="stb-more"');
@@ -204,13 +207,13 @@ test("Caminhos: sempre no slide; na tela só com slide ramificado ou 'voltar às
 test("posição do popover: abaixo do botão, dentro da janela, também em largura estreita", () => {
   const size = { width: 360, height: 300 };
   // cabe: logo abaixo, alinhado à esquerda do botão
-  assert.deepEqual(stbPopPosition({ left: 200, right: 230, top: 100, bottom: 130 }, size, { width: 1200, height: 800 }), { left: 200, top: 136 });
+  assert.deepEqual(stbPopPosition({ left: 200, right: 230, top: 100, bottom: 130 }, size, { width: 1200, height: 800 }), { left: 200, top: 136, maxHeight: 656 });
   // perto da borda direita: alinha pela direita do botão
-  assert.deepEqual(stbPopPosition({ left: 1100, right: 1130, top: 100, bottom: 130 }, size, { width: 1200, height: 800 }), { left: 770, top: 136 });
+  assert.deepEqual(stbPopPosition({ left: 1100, right: 1130, top: 100, bottom: 130 }, size, { width: 1200, height: 800 }), { left: 770, top: 136, maxHeight: 656 });
   // janela mais estreita que o popover: nunca sai pela esquerda
   assert.equal(stbPopPosition({ left: 100, right: 130, top: 100, bottom: 130 }, size, { width: 320, height: 800 }).left, 8);
-  // sem espaço embaixo: abre acima do botão
-  assert.deepEqual(stbPopPosition({ left: 200, right: 230, top: 600, bottom: 630 }, size, { width: 1200, height: 800 }), { left: 200, top: 294 });
+  // sem espaço embaixo: continua abaixo do botão e limita a altura (não sobe por cima da barra)
+  assert.deepEqual(stbPopPosition({ left: 200, right: 230, top: 600, bottom: 630 }, size, { width: 1200, height: 800 }), { left: 200, top: 636, maxHeight: 156 });
 });
 
 test("editor liga os controles novos aos mesmos campos do painel (um só caminho de gravação)", () => {
@@ -227,6 +230,12 @@ test("editor liga os controles novos aos mesmos campos do painel (um só caminho
   // abrir o popover de vídeo não troca o passo para vídeo; o campo do link fica visível para colar
   assert.match(video, /if \(els\.wrap\) els\.wrap\.hidden = false/);
   assert.equal(/if \(mediaKind\(\) === "image"\) choose\("video"\)/.test(video), false);
+  // o popover limita a altura à janela e rola o corpo, com o cabeçalho fixo
+  assert.match(editor, /pop\.style\.maxHeight = `\$\{pos\.maxHeight\}px`/);
+  assert.match(editor, /Math\.max\(a\.bottom, bar\?\.bottom \?\? a\.bottom\)/);
+  const css = readFileSync(new URL("../css/editor.css", import.meta.url), "utf8");
+  assert.match(css, /\.stb-pop-body \{[\s\S]*?overflow-y:\s*auto/);
+  assert.match(css, /\.branching-option-main \{[\s\S]*?grid-template-columns/);
 });
 
 test("textos que apontavam para o painel à direita agora falam da edição na tela (pt, en, es)", () => {
@@ -236,7 +245,7 @@ test("textos que apontavam para o painel à direita agora falam da edição na t
       assert.equal(typeof v, "string", `${loc} ${key}`);
       assert.equal(/painel (à|da) direita|panel derecho|right panel/i.test(v), false, `${loc} ${key}: ${v}`);
     }
-    for (const key of ["stb.branch", "stb.branchTitle", "stb.branchPop", "stb.branchPopTitle", "stb.videoPop", "stb.videoPopTitle", "stb.popClose", "props.showPopover"]) {
+    for (const key of ["stb.branch", "stb.branchTitle", "stb.branchPop", "stb.branchPopTitle", "stb.videoPop", "stb.videoPopTitle", "stb.popClose", "props.showPopover", "branching.addDescription"]) {
       assert.ok(String(catalogs[loc][key] || "").trim(), `${loc} ${key}`);
       assert.equal(/plataforma|intelig[êe]ncia|ecossistema|potencializar|platform|intelligence|ecosystem|empower/i.test(catalogs[loc][key]), false, `${loc} ${key}`);
     }
