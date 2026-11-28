@@ -3,14 +3,14 @@
 export const PROPS_PANEL_STORAGE_KEY = "guiaflow.propsPanelOpen";
 
 /**
- * Painel começa aberto; só fica recolhido se o usuário recolheu antes.
+ * Painel começa recolhido; só fica aberto se o usuário abriu antes (chave ausente = recolhido).
  * @param {{ getItem(key: string): string | null } | null | undefined} storage
  */
 export function readPropsPanelOpen(storage = globalThis.localStorage) {
   try {
-    return storage?.getItem(PROPS_PANEL_STORAGE_KEY) !== "0";
+    return storage?.getItem(PROPS_PANEL_STORAGE_KEY) === "1";
   } catch {
-    return true;
+    return false;
   }
 }
 
@@ -60,4 +60,35 @@ export function planToolbarOverflow(widths, priorities, available, sepWidth = 0)
     out.add(pick);
   }
   return out;
+}
+
+/**
+ * Caminhos (popover da barra do passo): sempre no slide; na tela só quando o tour já tem um slide
+ * com caminhos (ou o passo já volta às opções) — aí dá para marcar "voltar às opções". Vídeo não usa.
+ * @param {any} step
+ * @param {any[]} steps passos do tour
+ * @param {boolean} isVideo
+ */
+export function branchingAvailable(step, steps = [], isVideo = false) {
+  if (!step || isVideo) return false;
+  if (step.type === "slide") return true;
+  if (step.returnToBranch === true) return true;
+  return steps.some((s) => s?.type === "slide" && Array.isArray(s.branching?.options) && s.branching.options.length >= 2);
+}
+
+/**
+ * Posição (fixed) do popover da barra: logo abaixo do botão, alinhado à esquerda dele; se não couber
+ * à direita alinha pela borda direita; se não couber embaixo, abre acima. Sempre dentro da janela.
+ * @param {{ left: number, right: number, top: number, bottom: number }} anchor
+ * @param {{ width: number, height: number }} size
+ * @param {{ width: number, height: number }} viewport
+ */
+export function stbPopPosition(anchor, size, viewport, margin = 8, gap = 6) {
+  let left = anchor.left;
+  if (left + size.width > viewport.width - margin) left = anchor.right - size.width;
+  left = Math.max(margin, Math.min(left, viewport.width - size.width - margin));
+  // why: sempre abaixo da barra do passo — se não cabe, o popover limita a altura e rola por dentro
+  const top = anchor.bottom + gap;
+  const maxHeight = Math.max(0, viewport.height - top - margin);
+  return { left: Math.round(left), top: Math.round(top), maxHeight: Math.round(maxHeight) };
 }

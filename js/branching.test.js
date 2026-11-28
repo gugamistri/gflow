@@ -149,6 +149,35 @@ test("branchingEditorOptionsHtml: título e descrição no value saem com escape
     [...new Set(tagNames(html))].sort(),
     ["div", "input", "label", "option", "select", "span", "strong"].sort()
   );
+  assert.match(html, /class="branching-option-main"/);
+  assert.equal(html.includes("data-toggle-desc"), false, "com descrição preenchida não mostra o link");
+  assert.equal(/data-branch-desc hidden/.test(html), false);
+});
+
+test("branchingEditorOptionsHtml: descrição vazia fica recolhida atrás do link; o texto do link é escapado", () => {
+  const html = branchingEditorOptionsHtml(
+    [
+      { title: "Ver editor", description: "", targetScene: 1 },
+      { title: "Ver análises", description: "Já tem texto", targetScene: 2 },
+      { title: "Encerrar", description: "  ", targetScene: 1 },
+    ],
+    {
+      ...editorLabels([{ n: 1, label: "Início" }, { n: 2, label: "Fim" }]),
+      addDescription: '<img src=x onerror=alert(1)>',
+    }
+  );
+  assert.equal(html.includes("<img"), false, "o link não vira elemento");
+  assert.ok(html.includes("&lt;img src=x onerror=alert(1)&gt;"));
+  const rows = html.split('data-branch-opt="');
+  // row 0 is the preamble; 1,2,3 are the options
+  assert.match(rows[1], /data-branch-desc hidden/);
+  assert.match(rows[1], /data-toggle-desc="0"/);
+  assert.equal(/data-branch-desc hidden/.test(rows[2]), false);
+  assert.equal(rows[2].includes("data-toggle-desc"), false);
+  assert.match(rows[3], /data-branch-desc hidden/);
+  assert.match(rows[3], /data-toggle-desc="2"/);
+  assert.match(html, /class="branching-option-main"/);
+  assert.ok(tagNames(html).includes("button"));
 });
 
 test("editor.js monta o painel Caminhos pelas funções que escapam", () => {

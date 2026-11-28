@@ -86,7 +86,7 @@ export function createCollabUi({ t, announceTarget = null, getStepIdAt = () => n
     document.querySelectorAll(".collab-film-avatars").forEach((n) => n.remove());
     paintCloudSaved(false);
     document.body.classList.remove("collab-on", "collab-readonly");
-    document.getElementById("props-body")?.removeAttribute("inert");
+    setPropsInert(false);
     mounted = false;
     people = [];
     prevPeople = [];
@@ -209,6 +209,16 @@ export function createCollabUi({ t, announceTarget = null, getStepIdAt = () => n
     }
   }
 
+  /** Painel e popovers da barra do passo (vídeo, Caminhos) ficam somente leitura juntos. */
+  function setPropsInert(on) {
+    const nodes = [document.getElementById("props-body"), ...(document.querySelectorAll?.(".stb-pop") || [])];
+    for (const n of nodes) {
+      if (!n) continue;
+      if (on) n.setAttribute("inert", "");
+      else n.removeAttribute("inert");
+    }
+  }
+
   function setLocks(map) {
     locks = map;
     paintFilmstrip();
@@ -217,15 +227,14 @@ export function createCollabUi({ t, announceTarget = null, getStepIdAt = () => n
   /** Passo travado por outra pessoa: faixa no painel + campos somente leitura (inert). */
   function paintLockBanner(stepId, opts) {
     const { holder, canTakeOver, onTakeOver } = opts || {};
-    const body = document.getElementById("props-body");
     lockBanner?.remove();
     lockBanner = null;
     const readOnlyAll = document.body.classList.contains("collab-readonly");
     if (!holder || !stepId) {
-      if (body && !readOnlyAll) body.removeAttribute("inert");
+      if (!readOnlyAll) setPropsInert(false);
       return;
     }
-    if (body) body.setAttribute("inert", "");
+    setPropsInert(true);
     lockBanner = el("div", { class: "collab-lock-banner", role: "status" },
       el("span", { class: "collab-avatar collab-avatar-sm", style: `background:${holder.color};color:${AVATAR_TEXT}`, "aria-hidden": "true" }, holder.initials || "?"),
       el("span", { class: "collab-lock-text" }, t("collab.lock.editing", { name: holder.name })),
@@ -242,11 +251,8 @@ export function createCollabUi({ t, announceTarget = null, getStepIdAt = () => n
     document.body.classList.add("collab-on");
     document.body.classList.toggle("collab-readonly", !perms.canEdit);
     document.body.classList.remove("collab-guest");
-    const body = document.getElementById("props-body");
-    if (body) {
-      if (!perms.canEdit) body.setAttribute("inert", "");
-      else if (!lockBanner) body.removeAttribute("inert");
-    }
+    if (!perms.canEdit) setPropsInert(true);
+    else if (!lockBanner) setPropsInert(false);
     if (banner) {
       banner.hidden = !readOnlyText;
       banner.textContent = readOnlyText || "";

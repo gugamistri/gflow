@@ -126,7 +126,7 @@ export function createCollabController(deps) {
     if (!a || !stepId) return null;
     const field = fieldForDomTarget(a);
     if (!field) return null;
-    const inProps = Boolean(a.closest?.("#props-body"));
+    const inProps = Boolean(a.closest?.("#props-body, .stb-pop"));
     const onCanvas = Boolean(a.dataset?.inline || a.dataset?.collabField);
     if (!inProps && !onCanvas) return null;
     return { inputId: a.id, field, stepId, key: stepKey(stepId, field) };

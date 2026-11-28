@@ -3,9 +3,11 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   PROPS_PANEL_STORAGE_KEY,
+  branchingAvailable,
   isPropsPanelShortcut,
   planToolbarOverflow,
   readPropsPanelOpen,
+  stbPopPosition,
   writePropsPanelOpen,
 } from "./editorLayout.js";
 import { catalogs, SUPPORTED_LOCALES } from "./i18n.js";
@@ -22,17 +24,20 @@ function memoryStorage(initial = {}) {
   };
 }
 
-test("o painel começa aberto e lembra quando foi recolhido", () => {
+test("o painel começa recolhido (sem escolha salva) e lembra quando foi aberto ou recolhido", () => {
   const storage = memoryStorage();
+  assert.equal(readPropsPanelOpen(storage), false, "chave ausente = recolhido");
+  writePropsPanelOpen(storage, true);
+  assert.equal(storage.data[PROPS_PANEL_STORAGE_KEY], "1");
   assert.equal(readPropsPanelOpen(storage), true);
   writePropsPanelOpen(storage, false);
   assert.equal(storage.data[PROPS_PANEL_STORAGE_KEY], "0");
   assert.equal(readPropsPanelOpen(storage), false);
-  writePropsPanelOpen(storage, true);
-  assert.equal(readPropsPanelOpen(storage), true);
+  // quem já tinha deixado o painel aberto continua com ele aberto
+  assert.equal(readPropsPanelOpen(memoryStorage({ [PROPS_PANEL_STORAGE_KEY]: "1" })), true);
 });
 
-test("sem localStorage o painel fica aberto", () => {
+test("sem localStorage o painel fica recolhido", () => {
   const broken = {
     getItem() {
       throw new Error("blocked");
@@ -41,9 +46,9 @@ test("sem localStorage o painel fica aberto", () => {
       throw new Error("blocked");
     },
   };
-  assert.equal(readPropsPanelOpen(broken), true);
-  assert.doesNotThrow(() => writePropsPanelOpen(broken, false));
-  assert.equal(readPropsPanelOpen(null), true);
+  assert.equal(readPropsPanelOpen(broken), false);
+  assert.doesNotThrow(() => writePropsPanelOpen(broken, true));
+  assert.equal(readPropsPanelOpen(null), false);
 });
 
 test("Ctrl/⌘ + \\ alterna o painel, inclusive no ABNT2", () => {
@@ -128,15 +133,128 @@ test("o header não tem mais o ícone de relógio do Preview automático", () =>
 
 test("o painel recolhido mantém um trilho com as seções", () => {
   const panel = block('id="props-panel"', "</aside>");
-  assert.match(panel, /id="btn-props-toggle"[^>]*aria-expanded="true"/);
+  // começa recolhido: o HTML já nasce com o botão em "abrir"
+  assert.match(panel, /id="btn-props-toggle"[^>]*aria-expanded="false"/);
   for (const sec of ["image", "texts", "narration", "playback", "position"]) {
     assert.match(panel, new RegExp(`data-rail="${sec}"`), sec);
     assert.match(panel, new RegExp(`data-sec="${sec}"`), sec);
   }
+  // Caminhos: ícone no trilho (abre o popover da barra do passo), sem seção no painel
+  assert.match(panel, /data-rail="branching"/);
+  assert.equal(panel.includes('data-sec="branching"'), false);
+});
+
+test("vídeo e Caminhos moram em popovers da barra do passo, fora do painel e fora dos grupos", () => {
+  const panel = block('id="props-panel"', "</aside>");
+  const bar = block('id="step-toolbar"', 'id="present-chrome"');
+  const video = block('class="stb-pop stb-pop-video"', 'class="stb-pop stb-pop-branch"');
+  const branch = block('class="stb-pop stb-pop-branch"', 'id="present-chrome"');
+  for (const id of ["prop-media", "wrap-video", "prop-video-url", "btn-video-apply", "prop-video-status", "prop-video-current"]) {
+    assert.match(video, new RegExp(`id="${id}"`), id);
+    assert.equal(panel.includes(`id="${id}"`), false, `${id} só no popover`);
+  }
+  for (const id of ["prop-enable-branching", "prop-branch-title", "prop-branch-subtitle", "branching-options-list", "btn-add-branch-opt", "prop-return-branch", "wrap-return-branch"]) {
+    assert.match(branch, new RegExp(`id="${id}"`), id);
+    assert.equal(panel.includes(`id="${id}"`), false, `${id} só no popover`);
+  }
+  // a seleção de imagem continua no painel
+  assert.match(panel, /id="btn-pick-image"/);
+  // cada popover é role=dialog, nasce escondido e tem botão de fechar acessível
+  for (const [name, part] of [["video", video], ["branch", branch]]) {
+      assert.match(part, /role="dialog"[^>]*\shidden>/, name);
+    assert.match(part, /data-stb-pop-close/, name);
+    assert.match(part, /class="stb-pop-head"/, name);
+    assert.match(part, /class="stb-pop-body"/, name);
+    assert.ok(part.indexOf("stb-pop-head") < part.indexOf("stb-pop-body"), `${name}: cabeçalho antes do corpo`);
+  }
+  // popovers ficam fora dos grupos: o "…" move só os grupos, nunca o popover aberto
+  const groupsEnd = bar.indexOf('id="stb-more"');
+  assert.ok(groupsEnd > 0);
+  assert.ok(bar.indexOf('id="stb-video-pop"') > groupsEnd);
+  assert.ok(bar.indexOf('id="stb-branch-pop"') > groupsEnd);
+  // ids únicos no HTML do editor
+  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+  const dup = ids.filter((id, i) => ids.indexOf(id) !== i);
+  assert.deepEqual([...new Set(dup)], []);
+});
+
+test("Mostrar balão e Caminhos estão no grupo de interação da barra do passo", () => {
+  const bar = block('id="step-toolbar"', 'id="stb-more"');
+  const inter = bar.slice(bar.indexOf('data-stb-group="interaction"'), bar.indexOf('data-stb-group="ai"'));
+  const balloon = inter.slice(inter.indexOf('id="stb-balloon"') - 60, inter.indexOf("</button>", inter.indexOf('id="stb-balloon"')));
+  assert.match(balloon, /stb-screen-only/);
+  assert.match(balloon, /data-i18n-title="props\.showPopover"/);
+  assert.match(balloon, /aria-pressed="true"/);
+  const branching = inter.slice(inter.indexOf('id="stb-branching"') - 80, inter.indexOf("</button>", inter.indexOf('id="stb-branching"')));
+  assert.match(branching, /stb-slide-only/);
+  assert.match(branching, /aria-controls="stb-branch-pop"/);
+  assert.match(branching, /\shidden>/);
+  const vid = bar.slice(bar.indexOf('id="stb-video"') - 80, bar.indexOf("</button>", bar.indexOf('id="stb-video"')));
+  assert.match(vid, /aria-controls="stb-video-pop"/);
+});
+
+test("Caminhos: sempre no slide; na tela só com slide ramificado ou 'voltar às opções'; nunca em vídeo", () => {
+  const branched = { type: "slide", branching: { options: [{}, {}] } };
+  assert.equal(branchingAvailable({ type: "slide" }, [], false), true);
+  assert.equal(branchingAvailable({ type: "screen" }, [{ type: "screen" }], false), false);
+  assert.equal(branchingAvailable({ type: "screen" }, [branched], false), true);
+  assert.equal(branchingAvailable({ type: "screen", returnToBranch: true }, [], false), true);
+  assert.equal(branchingAvailable({ type: "slide" }, [], true), false);
+  assert.equal(branchingAvailable({ type: "screen" }, [{ type: "slide", branching: { options: [{}] } }], false), false);
+  assert.equal(branchingAvailable(null, [branched], false), false);
+});
+
+test("posição do popover: abaixo do botão, dentro da janela, também em largura estreita", () => {
+  const size = { width: 360, height: 300 };
+  // cabe: logo abaixo, alinhado à esquerda do botão
+  assert.deepEqual(stbPopPosition({ left: 200, right: 230, top: 100, bottom: 130 }, size, { width: 1200, height: 800 }), { left: 200, top: 136, maxHeight: 656 });
+  // perto da borda direita: alinha pela direita do botão
+  assert.deepEqual(stbPopPosition({ left: 1100, right: 1130, top: 100, bottom: 130 }, size, { width: 1200, height: 800 }), { left: 770, top: 136, maxHeight: 656 });
+  // janela mais estreita que o popover: nunca sai pela esquerda
+  assert.equal(stbPopPosition({ left: 100, right: 130, top: 100, bottom: 130 }, size, { width: 320, height: 800 }).left, 8);
+  // sem espaço embaixo: continua abaixo do botão e limita a altura (não sobe por cima da barra)
+  assert.deepEqual(stbPopPosition({ left: 200, right: 230, top: 600, bottom: 630 }, size, { width: 1200, height: 800 }), { left: 200, top: 636, maxHeight: 156 });
+});
+
+test("editor liga os controles novos aos mesmos campos do painel (um só caminho de gravação)", () => {
+  const editor = readFileSync(new URL("./editor.js", import.meta.url), "utf8");
+  assert.match(editor, /els\.stbBalloon\?\.addEventListener\("click", \(\) => toggleCheckbox\(els\.propShowPopover\)\)/);
+  assert.match(editor, /els\.stbBranching\?\.addEventListener\("click", \(\) => toggleStbPop\("branch"/);
+  assert.match(editor, /btn\.dataset\.rail === "branching"[\s\S]{0,120}toggleStbPop\("branch"/);
+  const video = readFileSync(new URL("./stepVideoEditor.js", import.meta.url), "utf8");
+  assert.match(video, /ctx\.isSectionOpen\?\.\(\)/);
+  // o botão Vídeo não abre mais o painel
+  assert.equal(/openSection: \(sec\) => openPropsSection/.test(editor), false);
+  // Mostrar balão desligado esconde o balão no canvas do editor, como no player
+  assert.match(editor, /step\.popover\?\.hidden === true/);
+  // abrir o popover de vídeo não troca o passo para vídeo; o campo do link fica visível para colar
+  assert.match(video, /if \(els\.wrap\) els\.wrap\.hidden = false/);
+  assert.equal(/if \(mediaKind\(\) === "image"\) choose\("video"\)/.test(video), false);
+  // o popover limita a altura à janela e rola o corpo, com o cabeçalho fixo
+  assert.match(editor, /pop\.style\.maxHeight = `\$\{pos\.maxHeight\}px`/);
+  assert.match(editor, /Math\.max\(a\.bottom, bar\?\.bottom \?\? a\.bottom\)/);
+  const css = readFileSync(new URL("../css/editor.css", import.meta.url), "utf8");
+  assert.match(css, /\.stb-pop-body \{[\s\S]*?overflow-y:\s*auto/);
+  assert.match(css, /\.branching-option-main \{[\s\S]*?grid-template-columns/);
+});
+
+test("textos que apontavam para o painel à direita agora falam da edição na tela (pt, en, es)", () => {
+  for (const loc of SUPPORTED_LOCALES) {
+    for (const key of ["editor.editHint", "canvas.missing", "help.editor1"]) {
+      const v = catalogs[loc][key];
+      assert.equal(typeof v, "string", `${loc} ${key}`);
+      assert.equal(/painel (à|da) direita|panel derecho|right panel/i.test(v), false, `${loc} ${key}: ${v}`);
+    }
+    for (const key of ["stb.branch", "stb.branchTitle", "stb.branchPop", "stb.branchPopTitle", "stb.videoPop", "stb.videoPopTitle", "stb.popClose", "props.showPopover", "branching.addDescription"]) {
+      assert.ok(String(catalogs[loc][key] || "").trim(), `${loc} ${key}`);
+      assert.equal(/plataforma|intelig[êe]ncia|ecossistema|potencializar|platform|intelligence|ecosystem|empower/i.test(catalogs[loc][key]), false, `${loc} ${key}`);
+    }
+  }
+  assert.equal(/painel (à|da) direita/i.test(html), false);
 });
 
 test("barra do passo fixa reúne todos os controles do passo", () => {
-  const bar = block('id="step-toolbar"', 'id="present-chrome"');
+  const bar = block('id="step-toolbar"', 'class="stb-pop stb-pop-video"');
   for (const id of [
     "stb-type",
     "stb-image",
@@ -154,6 +272,9 @@ test("barra do passo fixa reúne todos os controles do passo", () => {
     "stb-show-caption",
     "stb-more",
     "stb-open-panel",
+    "stb-balloon",
+    "stb-branching",
+    "stb-video",
   ]) {
     assert.match(bar, new RegExp(`id="${id}"`), id);
   }

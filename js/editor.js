@@ -42,9 +42,11 @@ import {
   insertBeforeFor,
 } from "./filmDrag.js";
 import {
+  branchingAvailable as planBranchingAvailable,
   isPropsPanelShortcut,
   planToolbarOverflow,
   readPropsPanelOpen,
+  stbPopPosition,
   writePropsPanelOpen,
 } from "./editorLayout.js";
 import {
@@ -277,7 +279,10 @@ export function createEditor(ctx) {
       toast,
       newImageId: () => createStepId().replace("step-", "img-"),
       defaultTitles: new Set(["", t("editor.newStep"), t("editor.newHighlight"), t("editor.newSlide")]),
-      openSection: (sec) => openPropsSection(sec, { focus: false }),
+      // why: o link de vídeo mora num popover da barra do passo (o painel lateral fica recolhido)
+      openSection: () => openStbPop("video"),
+      isSectionOpen: () => stbPopOpen("video"),
+      closeSection: () => closeStbPops(),
       // why: "Vídeo" sem link ainda só muda a UI do passo (dados intactos)
       refresh: () => {
         syncForm();
@@ -440,6 +445,11 @@ export function createEditor(ctx) {
     stbCrop: document.getElementById("stb-crop"),
     stbBlur: document.getElementById("stb-blur"),
     stbZoom: document.getElementById("stb-zoom"),
+    stbBalloon: document.getElementById("stb-balloon"),
+    stbBranching: document.getElementById("stb-branching"),
+    stbVideo: document.getElementById("stb-video"),
+    stbVideoPop: document.getElementById("stb-video-pop"),
+    stbBranchPop: document.getElementById("stb-branch-pop"),
     stbHold: document.getElementById("stb-hold"),
     stbMore: document.getElementById("stb-more"),
     stbMenu: document.getElementById("stb-menu"),
@@ -1547,8 +1557,8 @@ export function createEditor(ctx) {
     if (!pop) return;
     const step = currentStep();
     const editing = editingCanvas();
-    // why: passo com vídeo não tem balão no player — o editor também não mostra
-    if (!editing || !step || step.type === "slide" || isVideoMedia(step)) {
+    // why: passo com vídeo ou balão desligado ("Mostrar balão") não mostra o balão — igual ao player
+    if (!editing || !step || step.type === "slide" || isVideoMedia(step) || step.popover?.hidden === true) {
       pop.hidden = true;
       return;
     }
@@ -2029,6 +2039,7 @@ export function createEditor(ctx) {
     bar.hidden = !show;
     if (!show) {
       closeStepMenu();
+      closeStbPops();
       return;
     }
     const isSlide = step.type === "slide";
@@ -2067,6 +2078,7 @@ export function createEditor(ctx) {
       }
     });
     const isVideo = isVideoMedia(step);
+    syncStbPopControls(step, isSlide, isVideo);
     // passo com vídeo: sem balão (posição) nem IA de textos na barra
     const posGroup = bar.querySelector('[data-stb-group="position"]');
     if (posGroup) posGroup.hidden = isVideo;
@@ -2177,10 +2189,12 @@ export function createEditor(ctx) {
 
   function syncPropsSections(step) {
     const isSlide = step?.type === "slide";
+    // why: o seletor de imagem só faz sentido em tela com imagem; vídeo e slide não usam
+    const imageOff = !!isSlide || (!!step && isVideoMedia(step));
     const imageSec = els.propsPanel?.querySelector('.props-section[data-sec="image"]');
-    if (imageSec) imageSec.hidden = !!isSlide;
+    if (imageSec) imageSec.hidden = imageOff;
     const railImage = els.propsRail?.querySelector('[data-rail="image"]');
-    if (railImage) railImage.hidden = !!isSlide;
+    if (railImage) railImage.hidden = imageOff;
     // why: passo com vídeo não tem narração — a seção (e o atalho do trilho) somem
     const noNarration = !!step && isVideoMedia(step);
     const narrSec = els.propsPanel?.querySelector('.props-section[data-sec="narration"]');
@@ -2204,8 +2218,117 @@ export function createEditor(ctx) {
     if (posSec) posSec.hidden = video;
     const railPos = els.propsRail?.querySelector('[data-rail="position"]');
     if (railPos) railPos.hidden = video;
-    const branchSec = els.propsPanel?.querySelector('.props-section[data-sec="branching"]');
-    if (branchSec) branchSec.hidden = video;
+    const railBranch = els.propsRail?.querySelector('[data-rail="branching"]');
+    if (railBranch) railBranch.hidden = !branchingAvailable(step);
+  }
+
+  /** Caminhos: sempre no slide; na tela só quando o tour já tem um slide com caminhos. */
+  function branchingAvailable(step) {
+    return planBranchingAvailable(step, getDemo()?.steps || [], Boolean(step) && isVideoMedia(step));
+  }
+
+  // ---- popovers da barra do passo (vídeo e Caminhos) ----
+  let stbPopKind = "";
+  let stbPopAnchor = null;
+  let stbPopStepId = "";
+
+  function stbPopEl(kind) {
+    return kind === "video" ? els.stbVideoPop : kind === "branch" ? els.stbBranchPop : null;
+  }
+
+  function stbPopOpen(kind) {
+    const pop = stbPopEl(kind);
+    return stbPopKind === kind && Boolean(pop) && !pop.hidden;
+  }
+
+  function stbTriggerFor(kind) {
+    return kind === "video" ? els.stbVideo : els.stbBranching;
+  }
+
+  function paintStbPopTriggers() {
+    for (const kind of ["video", "branch"]) {
+      const on = stbPopOpen(kind);
+      const btn = stbTriggerFor(kind);
+      btn?.setAttribute("aria-expanded", on ? "true" : "false");
+      btn?.classList.toggle("is-open", on);
+    }
+  }
+
+  function placeStbPop() {
+    const pop = stbPopEl(stbPopKind);
+    if (!pop || pop.hidden) return;
+    let anchor = stbPopAnchor;
+    // why: botão dentro do menu "…" (ou escondido) não tem posição — ancora no próprio "…"
+    if (!anchor?.isConnected || anchor.closest(".stb-menu") || !anchor.getBoundingClientRect().width) anchor = els.stbMore;
+    const a = anchor?.getBoundingClientRect();
+    if (!a) return;
+    const bar = els.stepToolbar?.getBoundingClientRect();
+    const pos = stbPopPosition(
+      {
+        left: a.left,
+        right: a.right,
+        top: a.top,
+        // why: o popover fica inteiro abaixo da barra do passo, não só do botão âncora
+        bottom: Math.max(a.bottom, bar?.bottom ?? a.bottom),
+      },
+      { width: pop.offsetWidth || 320, height: pop.offsetHeight || 200 },
+      { width: window.innerWidth, height: window.innerHeight }
+    );
+    pop.style.left = `${pos.left}px`;
+    pop.style.top = `${pos.top}px`;
+    pop.style.maxHeight = `${pos.maxHeight}px`;
+  }
+
+  function closeStbPops({ restoreFocus = false } = {}) {
+    const trigger = stbTriggerFor(stbPopKind);
+    for (const pop of [els.stbVideoPop, els.stbBranchPop]) if (pop) pop.hidden = true;
+    stbPopKind = "";
+    stbPopAnchor = null;
+    paintStbPopTriggers();
+    if (restoreFocus && trigger && !trigger.hidden && trigger.isConnected) trigger.focus();
+  }
+
+  function openStbPop(kind, anchor) {
+    const pop = stbPopEl(kind);
+    if (!pop) return;
+    closeStepMenu();
+    for (const other of [els.stbVideoPop, els.stbBranchPop]) if (other && other !== pop) other.hidden = true;
+    stbPopKind = kind;
+    stbPopAnchor = anchor || stbTriggerFor(kind);
+    stbPopStepId = currentStep()?.id || "";
+    pop.hidden = false;
+    paintStbPopTriggers();
+    placeStbPop();
+    requestAnimationFrame(placeStbPop);
+  }
+
+  function toggleStbPop(kind, anchor) {
+    if (stbPopOpen(kind)) closeStbPops();
+    else openStbPop(kind, anchor);
+  }
+
+  /** Estado dos botões novos da barra e fechamento do popover quando ele deixa de valer. */
+  function syncStbPopControls(step, isSlide, isVideo) {
+    if (els.stbBalloon) {
+      els.stbBalloon.hidden = isSlide || isVideo;
+      const on = step.popover?.hidden !== true;
+      els.stbBalloon.classList.toggle("is-active", on);
+      els.stbBalloon.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    const canBranch = branchingAvailable(step);
+    if (els.stbBranching) {
+      els.stbBranching.hidden = !canBranch;
+      const has = isSlide && Array.isArray(step.branching?.options) && step.branching.options.length >= 2;
+      els.stbBranching.classList.toggle("is-active", has || step.returnToBranch === true);
+    }
+    if (stbPopKind) {
+      const gone =
+        (stbPopKind === "video" && (isSlide || !els.stbVideo || els.stbVideo.hidden)) ||
+        (stbPopKind === "branch" && !canBranch) ||
+        (stbPopStepId && stbPopStepId !== step.id);
+      if (gone) closeStbPops();
+      else requestAnimationFrame(placeStbPop);
+    }
   }
 
   function sceneChoices(selected) {
@@ -2246,6 +2369,7 @@ export function createEditor(ctx) {
       optionHeading: (n) => t("branching.option", { n }),
       optionTitle: t("branching.optionTitle"),
       optionDesc: t("branching.optionDesc"),
+      addDescription: t("branching.addDescription"),
       goToScene: t("branching.goToScene"),
       removeOption: t("branching.removeOption"),
       sceneChoices,
@@ -2365,6 +2489,11 @@ export function createEditor(ctx) {
     els.propsRail?.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-rail]");
       if (!btn) return;
+      // why: Caminhos mora num popover da barra do passo; o ícone do trilho abre esse popover
+      if (btn.dataset.rail === "branching") {
+        toggleStbPop("branch", btn);
+        return;
+      }
       openPropsSection(btn.dataset.rail);
     });
     window.addEventListener("keydown", (e) => {
@@ -2467,6 +2596,24 @@ export function createEditor(ctx) {
       els.propZoom.checked = !isStepZoomEnabled(step);
       applyFormToStep();
     });
+    els.stbBalloon?.addEventListener("click", () => toggleCheckbox(els.propShowPopover));
+    els.stbBranching?.addEventListener("click", () => toggleStbPop("branch", els.stbBranching));
+    for (const pop of [els.stbVideoPop, els.stbBranchPop]) {
+      pop?.addEventListener("click", (e) => {
+        if (e.target.closest("[data-stb-pop-close]")) closeStbPops({ restoreFocus: true });
+      });
+    }
+    document.addEventListener("pointerdown", (e) => {
+      if (!stbPopKind) return;
+      if (e.target.closest(".stb-pop, #stb-video, #stb-branching, #stb-more, #stb-menu, [data-rail='branching']")) return;
+      closeStbPops();
+    });
+    window.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || !stbPopKind) return;
+      e.preventDefault();
+      closeStbPops({ restoreFocus: true });
+    });
+    window.addEventListener("resize", () => placeStbPop());
     els.stbShowCaption?.addEventListener("click", () => toggleCheckbox(els.propShowCaption));
     els.stbHold?.addEventListener("input", () => {
       if (!els.propHold) return;
@@ -5039,6 +5186,18 @@ export function createEditor(ctx) {
       applyBranchingFromForm();
     });
     els.branchingOptionsList?.addEventListener("click", (e) => {
+      const toggle = e.target.closest("[data-toggle-desc]");
+      if (toggle) {
+        const row = toggle.closest("[data-branch-opt]");
+        const wrap = row?.querySelector("[data-branch-desc]");
+        if (wrap) {
+          wrap.hidden = false;
+          toggle.remove();
+          wrap.querySelector("input")?.focus({ preventScroll: true });
+        }
+        requestAnimationFrame(placeStbPop);
+        return;
+      }
       const btn = e.target.closest("[data-remove-opt]");
       if (!btn) return;
       const step = currentStep();
