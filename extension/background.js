@@ -159,6 +159,7 @@ function publicState(extra = {}) {
     editorOrigin: settings?.editorOrigin || DEFAULT_EDITOR_ORIGIN,
     projectName: settings?.projectName || "",
     suggestedName: suggestProjectName(),
+    newsPending: Boolean(whatsNew?.pending),
     locale: getLocale(),
     ui: captureUi(),
     ...extra,
@@ -603,6 +604,7 @@ async function handle(msg, sender) {
   settings = await loadSettings();
   switch (msg.type) {
     case "STATUS":
+      await loadWhatsNew().catch(() => {});
       return publicState();
     case "SET_LOCALE": {
       const locale = setLocale(msg.locale || "en", { persist: false });

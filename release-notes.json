@@ -3,6 +3,20 @@
   "date": "2026-11-27",
   "entries": [
     {
+      "key": "extPopup",
+      "tag": "feature",
+      "date": "2026-11-29",
+      "icon": "bell",
+      "help": "gravar",
+      "editor": null,
+      "ext": "0.3.2",
+      "text": {
+        "pt": "Captura mais direta: o botão de iniciar fica no topo, com menos texto. As novidades abrem só se você quiser.",
+        "en": "A clearer Capture popup: the start button stays at the top, with less text. What's new opens only if you want it.",
+        "es": "Captura más directa: el botón de iniciar queda arriba, con menos texto. Las novedades se abren solo si quieres."
+      }
+    },
+    {
       "key": "onboarding",
       "tag": "new",
       "date": "2026-11-27",

@@ -1,4 +1,3 @@
-import { hostLabel } from "./lib/demo-payload.js";
 import { DEFAULT_EDITOR_ORIGIN } from "./lib/editor-origin.js";
 import { initLocale, applyI18n, bindLocaleSelect, t, getLocale } from "./lib/i18n.js";
 import { fileSchemeAllowed, isRestrictedUrl } from "./lib/tab-access.js";
@@ -10,38 +9,24 @@ const live = document.getElementById("live");
 const panels = document.getElementById("panels");
 const restrictedEl = document.getElementById("restricted");
 const restrictedActiveEl = document.getElementById("restricted-active");
-const helpEl = document.getElementById("help");
 const keysEl = document.getElementById("keys");
 const countEl = document.getElementById("count");
 const statusEl = document.getElementById("status");
-const nameEl = document.getElementById("name-preview");
 const originEl = document.getElementById("editor-origin");
 const createBtn = document.getElementById("create");
 const appendBtn = document.getElementById("append");
 const undoBtn = document.getElementById("undo");
 
-const GENERIC_TITLE = /^(new tab|nova guia|nueva pestaña|about:blank)$/i;
-
 originEl.placeholder = DEFAULT_EDITOR_ORIGIN;
 if (!originEl.value) originEl.value = DEFAULT_EDITOR_ORIGIN;
 
-function previewName(state, tab) {
-  if (state?.suggestedName) return state.suggestedName;
-  const title = String(tab?.title || "").replace(/\s+/g, " ").trim();
-  if (title && !GENERIC_TITLE.test(title)) {
-    return title.length > 60 ? `${title.slice(0, 57)}…` : title;
-  }
-  return hostLabel(tab?.url);
-}
-
-function paint(state, tab) {
+function paint(state) {
   const restricted = Boolean(state?.restricted);
   const active = Boolean(state?.active);
   const count = state?.count || 0;
   restrictedEl.hidden = !restricted;
   restrictedActiveEl.hidden = !restricted || !active;
   panels.hidden = restricted;
-  helpEl.hidden = restricted;
   keysEl.hidden = restricted;
   idle.hidden = restricted || active;
   live.hidden = restricted || !active;
@@ -52,11 +37,6 @@ function paint(state, tab) {
 
   statusEl.textContent = state?.error || state?.status || "";
   statusEl.classList.toggle("is-error", Boolean(state?.error));
-
-  const name = restricted ? "" : previewName(state, tab);
-  nameEl.hidden = !name;
-  nameEl.textContent = name ? t("ext.namePreview", { name }) : "";
-  nameEl.title = name ? t("ext.nameHint") : "";
 
   const hasShots = count > 0;
   createBtn.disabled = !hasShots;
@@ -207,7 +187,11 @@ newsToggle.addEventListener("click", () => {
 initLocale();
 applyI18n(document);
 renderNews();
-send({ type: "GET_RELEASE_NOTES", refresh: true }).then((res) => {
+// why: se o ícone mostra NOVO, as Novidades já abrem; depois de visto, o selo some e na próxima vez ficam recolhidas
+send({ type: "STATUS" }).then((state) => {
+  if (state?.newsPending) document.getElementById("news").open = true;
+  return send({ type: "GET_RELEASE_NOTES", refresh: true });
+}).then((res) => {
   if (res?.feed?.entries) renderNews(popupEntries(res.feed.entries));
   return send({ type: "WHATS_NEW_SEEN", notesVersion: res?.feed?.version });
 }).catch(() => send({ type: "WHATS_NEW_SEEN" }));

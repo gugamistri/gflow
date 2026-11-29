@@ -43,6 +43,7 @@ export function shouldShowReleaseNotes({ dismissedVersion, currentVersion } = {}
 export const RELEASE_NOTE_TAGS = Object.freeze(["new", "feature", "fix"]);
 
 export const RELEASE_NOTE_ENTRIES = Object.freeze([
+  { key: "extPopup", tag: "feature", date: "2026-11-29", icon: "bell", help: "gravar", editor: null, ext: "0.3.2" },
   { key: "onboarding", tag: "new", date: "2026-11-27", icon: "text", help: "editor", editor: "0.8.0", ext: null },
   { key: "projectsFirst", tag: "new", date: "2026-11-27", icon: "gallery", help: "editor", editor: "0.8.0", ext: null },
   { key: "paths", tag: "new", date: "2026-11-27", icon: "slide", help: "editor", editor: "0.8.0", ext: null },

@@ -66,26 +66,23 @@ header strong {
   color: var(--button);
 }
 
-#help,
 #status,
 .keys,
-.name-preview,
 .advanced-hint {
   margin: 8px 0 0;
   color: var(--text);
 }
 
-.name-preview,
 .advanced-hint,
 .keys {
   color: var(--muted);
   font-size: 12px;
 }
 
-.name-preview {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.keys {
+  margin-top: 10px;
+  font-size: 11px;
+  line-height: 1.35;
 }
 
 #status {
@@ -119,7 +116,7 @@ header strong {
 }
 
 #panels {
-  margin-top: 12px;
+  margin-top: 14px;
 }
 
 #idle:not([hidden]),
@@ -153,6 +150,7 @@ button.primary {
   background: var(--button);
   border-color: transparent;
   color: #fff;
+  padding: 10px 12px;
 }
 
 button.primary:hover {
@@ -223,7 +221,7 @@ select:focus-visible {
 }
 
 #advanced {
-  margin-top: 12px;
+  margin-top: 10px;
 }
 
 #advanced summary {
@@ -250,25 +248,36 @@ select:focus-visible {
   background: var(--panel);
 }
 
-/* ---------- Novidades ---------- */
+/* ---------- Novidades (recolhidas por padrão, abaixo do CTA) ---------- */
 
 .news {
-  margin-top: 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--panel);
-  padding: 10px 12px;
+  margin-top: 14px;
+  border: 0;
+  background: transparent;
+  padding: 0;
 }
 
 .news[hidden] {
   display: none;
 }
 
-.news-title {
+.news > summary.news-title {
   margin: 0;
+  cursor: pointer;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.02em;
+  color: var(--muted);
+}
+
+.news[open] {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  padding: 10px 12px;
+}
+
+.news[open] > summary.news-title {
   color: var(--button);
 }
 
