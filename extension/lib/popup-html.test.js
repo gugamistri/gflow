@@ -19,3 +19,13 @@ test("popup: Iniciar fica no topo, antes das Novidades recolhidas", () => {
   assert.doesNotMatch(html, /id="help"|id="name-preview"/);
   assert.ok(html.indexOf('id="restricted"') < panels, "aviso de página bloqueada vem antes do CTA");
 });
+
+test("popup: Novidades abrem se o selo NOVO estava aceso", () => {
+  const js = readFileSync(new URL("../popup.js", import.meta.url), "utf8");
+  const bg = readFileSync(new URL("../background.js", import.meta.url), "utf8");
+  assert.doesNotMatch(html, /<details id="news"[^>]*\sopen/, "HTML parte recolhido");
+  assert.match(bg, /newsPending:\s*Boolean\(whatsNew\?\.pending\)/);
+  assert.match(js, /state\?\.newsPending/);
+  assert.match(js, /getElementById\("news"\)\.open = true/);
+  assert.ok(js.indexOf("newsPending") < js.indexOf("WHATS_NEW_SEEN"), "lê o selo antes de marcar como visto");
+});

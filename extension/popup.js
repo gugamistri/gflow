@@ -187,7 +187,11 @@ newsToggle.addEventListener("click", () => {
 initLocale();
 applyI18n(document);
 renderNews();
-send({ type: "GET_RELEASE_NOTES", refresh: true }).then((res) => {
+// why: se o ícone mostra NOVO, as Novidades já abrem; depois de visto, o selo some e na próxima vez ficam recolhidas
+send({ type: "STATUS" }).then((state) => {
+  if (state?.newsPending) document.getElementById("news").open = true;
+  return send({ type: "GET_RELEASE_NOTES", refresh: true });
+}).then((res) => {
   if (res?.feed?.entries) renderNews(popupEntries(res.feed.entries));
   return send({ type: "WHATS_NEW_SEEN", notesVersion: res?.feed?.version });
 }).catch(() => send({ type: "WHATS_NEW_SEEN" }));
