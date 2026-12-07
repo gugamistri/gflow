@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
-  BADGE_NEW_COLOR,
-  BADGE_NEW_TEXT,
+  COLOR_ICON_PATHS,
+  NEWS_ICON_PATHS,
+  NEWS_ICON_SIZES,
   PROD_RELEASE_NOTES_URL,
   WHATS_NEW_PREVIEW,
-  badgeFor,
+  actionAppearance,
   compareVersions,
   feedCacheIsFresh,
   fetchReleaseNotesFeed,
@@ -78,15 +79,22 @@ test("selo acende quando o site publica novidades do editor, mesmo sem atualizar
   );
 });
 
-test("selo: contador da captura vence; novidade usa ! em todos os idiomas", () => {
-  assert.equal(BADGE_NEW_TEXT, "!");
-  assert.deepEqual(badgeFor({ count: 3, pending: true }), { text: "3", color: "#1A4D6D" });
-  assert.deepEqual(badgeFor({ pending: true }), { text: "!", color: BADGE_NEW_COLOR });
-  assert.equal(badgeFor({}).text, "");
-  for (const loc of SUPPORTED_LOCALES) {
-    assert.equal(catalogs[loc]["ext.news.badge"], BADGE_NEW_TEXT, loc);
-    assert.ok(catalogs[loc]["ext.news.badge"].length <= 1, loc);
+test("selo: contador da captura vence; novidade usa ícone com lâmpada, sem texto", () => {
+  assert.deepEqual(actionAppearance({ count: 3, pending: true }), { text: "3", color: "#1A4D6D", icon: COLOR_ICON_PATHS });
+  assert.deepEqual(actionAppearance({ pending: true }), { text: "", color: "#1A4D6D", icon: NEWS_ICON_PATHS });
+  assert.deepEqual(actionAppearance({}), { text: "", color: "#1A4D6D", icon: COLOR_ICON_PATHS });
+});
+
+test("ícones de novidade: 16/32/48/128 existem e diferem do ícone normal", () => {
+  assert.deepEqual(NEWS_ICON_SIZES, [16, 32, 48, 128]);
+  for (const size of NEWS_ICON_SIZES) {
+    const news = readFileSync(new URL(`../icons/icon${size}-news.png`, import.meta.url));
+    const base = readFileSync(new URL(`../icons/icon${size}.png`, import.meta.url));
+    assert.equal(news.readUInt32BE(16), size, `${size} largura`);
+    assert.equal(news.readUInt32BE(20), size, `${size} altura`);
+    assert.notDeepEqual(news, base, `${size} não é cópia do ícone normal`);
   }
+  assert.deepEqual(NEWS_ICON_PATHS, { 16: "icons/icon16-news.png", 32: "icons/icon32-news.png", 48: "icons/icon48-news.png" });
 });
 
 test("popup: novidades do editor e da extensão, mais novo primeiro, 2 à mostra", () => {

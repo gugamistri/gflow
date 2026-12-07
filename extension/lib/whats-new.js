@@ -1,5 +1,5 @@
 /**
- * Selo no ícone e bloco "Novidades" do popup.
+ * Ícone com lâmpada (novidades) e bloco "Novidades" do popup.
  * why: sem rastreio; o estado é { lastSeen, lastSeenNotes, pending } em chrome.storage.local.
  * Os itens vêm de lib/releaseNotes.js (cópia de js/releaseNotes.js).
  * A extensão tenta ler /release-notes.json no editor (guiaflow.pro); se faltar rede, usa a cópia do pacote.
@@ -10,9 +10,18 @@ export const WHATS_NEW_KEY = "guiaWhatsNew";
 export const RELEASE_NOTES_FEED_KEY = "guiaReleaseNotesFeed";
 export const WHATS_NEW_PREVIEW = 2;
 export const BADGE_COUNT_COLOR = "#1A4D6D";
-export const BADGE_NEW_COLOR = "#2A9D8F";
-/** Marcador curto e igual em todos os idiomas: o Chrome só cabe ~3 letras estreitas no ícone. */
-export const BADGE_NEW_TEXT = "!";
+export const COLOR_ICON_PATHS = Object.freeze({
+  16: "icons/icon16.png",
+  32: "icons/icon32.png",
+  48: "icons/icon48.png",
+});
+/** Variante com lâmpada no canto: emoji no selo do Chrome não desenha direito. */
+export const NEWS_ICON_PATHS = Object.freeze({
+  16: "icons/icon16-news.png",
+  32: "icons/icon32-news.png",
+  48: "icons/icon48-news.png",
+});
+export const NEWS_ICON_SIZES = Object.freeze([16, 32, 48, 128]);
 export const FEED_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 export const PROD_RELEASE_NOTES_URL = releaseNotesFeedUrl("https://guiaflow.pro");
 
@@ -66,11 +75,11 @@ export function stateAfterFeed({ stored, current, notesVersion, entries = RELEAS
   return { lastSeen, lastSeenNotes, pending: pendingFor({ lastSeen, current, lastSeenNotes, notesVersion, entries }) };
 }
 
-/** O contador da captura vence o selo; sem captura, "!" enquanto houver novidade. */
-export function badgeFor({ count = 0, pending = false } = {}) {
-  if (count) return { text: String(count), color: BADGE_COUNT_COLOR };
-  if (pending) return { text: BADGE_NEW_TEXT, color: BADGE_NEW_COLOR };
-  return { text: "", color: BADGE_COUNT_COLOR };
+/** O contador da captura vence; sem captura, o ícone com lâmpada indica novidade (sem texto no selo). */
+export function actionAppearance({ count = 0, pending = false } = {}) {
+  if (count) return { text: String(count), color: BADGE_COUNT_COLOR, icon: COLOR_ICON_PATHS };
+  if (pending) return { text: "", color: BADGE_COUNT_COLOR, icon: NEWS_ICON_PATHS };
+  return { text: "", color: BADGE_COUNT_COLOR, icon: COLOR_ICON_PATHS };
 }
 
 /** Itens do popup (editor e extensão), do mais novo; os `WHATS_NEW_PREVIEW` primeiros ficam à mostra. */
