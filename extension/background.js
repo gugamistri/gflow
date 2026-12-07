@@ -11,8 +11,10 @@ import { fileSchemeAllowed, isRestrictedUrl } from "./lib/tab-access.js";
 import { buildReleaseNotesFeed, parseReleaseNotesFeed } from "./lib/releaseNotes.js";
 import {
   RELEASE_NOTES_FEED_KEY,
+  COLOR_ICON_PATHS,
+  NEWS_ICON_PATHS,
   WHATS_NEW_KEY,
-  badgeFor,
+  actionAppearance,
   bundledReleaseNotesFeed,
   feedCacheIsFresh,
   loadPreferredFeed,
@@ -37,11 +39,6 @@ const STORAGE_KEY = "guiaCapture";
 const SETTINGS_KEY = "guiaCaptureSettings";
 const HANDOFF_KEY = "guiaCaptureHandoff";
 
-const COLOR_ICONS = {
-  16: "icons/icon16.png",
-  32: "icons/icon32.png",
-  48: "icons/icon48.png",
-};
 const GREY_ICONS = {
   16: "icons/icon16-off.png",
   32: "icons/icon32-off.png",
@@ -196,11 +193,17 @@ async function refreshFileAccess() {
   return fileAccess;
 }
 
+function colorIconPaths() {
+  const count = session?.active ? session.shots.length : 0;
+  const { icon } = actionAppearance({ count, pending: Boolean(whatsNew?.pending) });
+  return icon === NEWS_ICON_PATHS ? NEWS_ICON_PATHS : COLOR_ICON_PATHS;
+}
+
 // why: chrome.action.disable impede o popup; o ícone cinza por aba deixa o aviso abrir
 async function syncTabAction(tab) {
   if (!tab?.id) return;
   const restricted = isRestrictedUrl(tab.url, { fileAccess });
-  await chrome.action.setIcon({ tabId: tab.id, path: restricted ? GREY_ICONS : COLOR_ICONS });
+  await chrome.action.setIcon({ tabId: tab.id, path: restricted ? GREY_ICONS : colorIconPaths() });
   await chrome.action.setTitle({
     tabId: tab.id,
     title: restricted ? t("ext.restrictedTitle") : t("ext.actionTitle"),
@@ -213,14 +216,16 @@ async function syncAllTabActions() {
   await Promise.all(tabs.map((tab) => syncTabAction(tab).catch(() => {})));
 }
 
-// why: o contador da captura vence o selo NOVO; o selo volta quando a captura acaba, até abrir o popup
+// why: o contador da captura vence a lâmpada; a lâmpada volta quando a captura acaba, até abrir o popup
 async function updateBadge() {
   const count = session?.active ? session.shots.length : 0;
   const news = await loadWhatsNew().catch(() => null);
-  const badge = badgeFor({ count, pending: Boolean(news?.pending), newLabel: t("ext.news.badge") });
-  await chrome.action.setBadgeBackgroundColor({ color: badge.color });
+  const appearance = actionAppearance({ count, pending: Boolean(news?.pending) });
+  await chrome.action.setBadgeBackgroundColor({ color: appearance.color });
   if (chrome.action.setBadgeTextColor) await chrome.action.setBadgeTextColor({ color: "#FFFFFF" });
-  await chrome.action.setBadgeText({ text: badge.text });
+  await chrome.action.setBadgeText({ text: appearance.text });
+  await chrome.action.setIcon({ path: appearance.icon });
+  await syncAllTabActions().catch(() => {});
 }
 
 function randId(prefix) {

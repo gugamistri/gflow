@@ -187,7 +187,7 @@ newsToggle.addEventListener("click", () => {
 initLocale();
 applyI18n(document);
 renderNews();
-// why: se o ícone mostra NOVO, as Novidades já abrem; depois de visto, o selo some e na próxima vez ficam recolhidas
+// why: se o ícone mostra a lâmpada de novidades, as Novidades já abrem; depois de visto, a lâmpada some e na próxima vez ficam recolhidas
 send({ type: "STATUS" }).then((state) => {
   if (state?.newsPending) document.getElementById("news").open = true;
   return send({ type: "GET_RELEASE_NOTES", refresh: true });
