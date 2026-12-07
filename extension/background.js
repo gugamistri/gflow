@@ -23,6 +23,7 @@ import {
   stateAfterInstall,
   stateAfterSeen,
 } from "./lib/whats-new.js";
+import { createNewsBlink, newsLampShown, shouldBlinkNews } from "./lib/news-blink.js";
 
 const LOCALE_KEY = "guiaLocale";
 
@@ -66,6 +67,9 @@ async function loadWhatsNew() {
 }
 
 async function saveWhatsNew(next) {
+  const before = await loadWhatsNew().catch(() => null);
+  // why: a atualização grava o estado antes de buscar o feed; a piscada é decidida depois, no fim
+  if (Boolean(next?.pending) && !Boolean(before?.pending)) newsLitPending = true;
   whatsNew = next;
   await chrome.storage.local.set({ [WHATS_NEW_KEY]: next });
 }
@@ -82,12 +86,15 @@ async function cachedNewsFeed() {
 }
 
 /** Lê /release-notes.json no editor (e em guiaflow.pro). No máximo a cada 6 h, salvo force. */
-async function refreshReleaseNotes({ force = false, editorOrigin } = {}) {
+async function refreshReleaseNotes({ force = false, editorOrigin, startup = false } = {}) {
   const bundled = bundledNewsFeed();
   const stored = await chrome.storage.local.get(RELEASE_NOTES_FEED_KEY);
   const cached = parseReleaseNotesFeed(stored[RELEASE_NOTES_FEED_KEY]?.feed);
   if (!force && feedCacheIsFresh(stored[RELEASE_NOTES_FEED_KEY]?.fetchedAt) && cached) {
     releaseFeed = preferredFeed(bundled, cached) || bundled;
+    await loadSession().catch(() => {});
+    await loadWhatsNew().catch(() => {});
+    decideNewsBlink({ startup });
     return releaseFeed;
   }
   const origin = editorOrigin || (await loadSettings())?.editorOrigin;
@@ -99,6 +106,7 @@ async function refreshReleaseNotes({ force = false, editorOrigin } = {}) {
     await saveWhatsNew(next);
   }
   await updateBadge().catch(() => {});
+  decideNewsBlink({ startup });
   return releaseFeed;
 }
 
@@ -193,10 +201,47 @@ async function refreshFileAccess() {
   return fileAccess;
 }
 
+function captureCount() {
+  return session?.active ? session.shots.length : 0;
+}
+
+function lampShown() {
+  return newsLampShown({ pending: Boolean(whatsNew?.pending), count: captureCount() });
+}
+
+// why: quadro atual da piscada ("news" | "normal"); null = estado atual. Só muda dentro da fila da piscada.
+let newsBlinkFrame = null;
+
+/** Ícone colorido da barra: no quadro "normal" da piscada, o ícone sem lâmpada; senão, o do estado. */
 function colorIconPaths() {
-  const count = session?.active ? session.shots.length : 0;
-  const { icon } = actionAppearance({ count, pending: Boolean(whatsNew?.pending) });
+  if (newsBlinkFrame === "normal" && lampShown()) return COLOR_ICON_PATHS;
+  const { icon } = actionAppearance({ count: captureCount(), pending: Boolean(whatsNew?.pending) });
   return icon === NEWS_ICON_PATHS ? NEWS_ICON_PATHS : COLOR_ICON_PATHS;
+}
+
+async function drawActionIcon(path) {
+  await chrome.action.setIcon({ path });
+  await syncAllTabActions().catch(() => {});
+}
+
+/** Quadro da piscada ("news" | "normal") ou estado atual (null). Devolve se a lâmpada está à mostra. */
+async function renderNewsFrame(frame) {
+  await loadSession().catch(() => {});
+  await loadWhatsNew().catch(() => {});
+  newsBlinkFrame = frame === "news" || frame === "normal" ? frame : null;
+  await drawActionIcon(colorIconPaths());
+  return lampShown();
+}
+
+const newsBlink = createNewsBlink({ render: renderNewsFrame });
+/** A novidade acendeu desde a última decisão de piscada. */
+let newsLitPending = false;
+
+/** Piscada curta se a lâmpada está à mostra e a novidade acendeu agora ou o navegador abriu. */
+function decideNewsBlink({ startup = false } = {}) {
+  const on = newsLitPending;
+  newsLitPending = false;
+  if (shouldBlinkNews({ shown: lampShown(), on, startup })) newsBlink.start();
 }
 
 // why: chrome.action.disable impede o popup; o ícone cinza por aba deixa o aviso abrir
@@ -218,14 +263,23 @@ async function syncAllTabActions() {
 
 // why: o contador da captura vence a lâmpada; a lâmpada volta quando a captura acaba, até abrir o popup
 async function updateBadge() {
-  const count = session?.active ? session.shots.length : 0;
+  await loadSession().catch(() => {});
+  const count = captureCount();
   const news = await loadWhatsNew().catch(() => null);
   const appearance = actionAppearance({ count, pending: Boolean(news?.pending) });
   await chrome.action.setBadgeBackgroundColor({ color: appearance.color });
   if (chrome.action.setBadgeTextColor) await chrome.action.setBadgeTextColor({ color: "#FFFFFF" });
   await chrome.action.setBadgeText({ text: appearance.text });
-  await chrome.action.setIcon({ path: appearance.icon });
-  await syncAllTabActions().catch(() => {});
+  // why: o ícone sai pela fila da piscada; sem lâmpada à mostra (novidade vista ou captura), ela para
+  await newsBlink.paint(
+    async (frame) => {
+      newsBlinkFrame = frame;
+      appearance.icon = colorIconPaths();
+      await chrome.action.setIcon({ path: appearance.icon });
+      await syncAllTabActions().catch(() => {});
+    },
+    { lampShown: lampShown() }
+  );
 }
 
 function randId(prefix) {
@@ -732,7 +786,7 @@ chrome.runtime.onInstalled.addListener((details) => {
 chrome.runtime.onStartup.addListener(async () => {
   session = await loadSession();
   settings = await loadSettings();
-  await refreshReleaseNotes().catch(() => {});
+  await refreshReleaseNotes({ startup: true }).catch(() => {});
   await updateBadge();
   await syncAllTabActions();
 });
