@@ -213,11 +213,11 @@ async function syncAllTabActions() {
   await Promise.all(tabs.map((tab) => syncTabAction(tab).catch(() => {})));
 }
 
-// why: o contador da captura vence o selo NOVO; o selo volta quando a captura acaba, até abrir o popup
+// why: o contador da captura vence o selo de novidades; o selo volta quando a captura acaba, até abrir o popup
 async function updateBadge() {
   const count = session?.active ? session.shots.length : 0;
   const news = await loadWhatsNew().catch(() => null);
-  const badge = badgeFor({ count, pending: Boolean(news?.pending), newLabel: t("ext.news.badge") });
+  const badge = badgeFor({ count, pending: Boolean(news?.pending) });
   await chrome.action.setBadgeBackgroundColor({ color: badge.color });
   if (chrome.action.setBadgeTextColor) await chrome.action.setBadgeTextColor({ color: "#FFFFFF" });
   await chrome.action.setBadgeText({ text: badge.text });

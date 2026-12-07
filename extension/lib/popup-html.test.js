@@ -20,7 +20,7 @@ test("popup: Iniciar fica no topo, antes das Novidades recolhidas", () => {
   assert.ok(html.indexOf('id="restricted"') < panels, "aviso de página bloqueada vem antes do CTA");
 });
 
-test("popup: Novidades abrem se o selo NOVO estava aceso", () => {
+test("popup: Novidades abrem se o selo de novidades estava aceso", () => {
   const js = readFileSync(new URL("../popup.js", import.meta.url), "utf8");
   const bg = readFileSync(new URL("../background.js", import.meta.url), "utf8");
   assert.doesNotMatch(html, /<details id="news"[^>]*\sopen/, "HTML parte recolhido");

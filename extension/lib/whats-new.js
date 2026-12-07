@@ -1,5 +1,5 @@
 /**
- * Selo NOVO no ícone e bloco "Novidades" do popup.
+ * Selo no ícone e bloco "Novidades" do popup.
  * why: sem rastreio; o estado é { lastSeen, lastSeenNotes, pending } em chrome.storage.local.
  * Os itens vêm de lib/releaseNotes.js (cópia de js/releaseNotes.js).
  * A extensão tenta ler /release-notes.json no editor (guiaflow.pro); se faltar rede, usa a cópia do pacote.
@@ -11,6 +11,8 @@ export const RELEASE_NOTES_FEED_KEY = "guiaReleaseNotesFeed";
 export const WHATS_NEW_PREVIEW = 2;
 export const BADGE_COUNT_COLOR = "#1A4D6D";
 export const BADGE_NEW_COLOR = "#2A9D8F";
+/** Marcador curto e igual em todos os idiomas: o Chrome só cabe ~3 letras estreitas no ícone. */
+export const BADGE_NEW_TEXT = "!";
 export const FEED_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 export const PROD_RELEASE_NOTES_URL = releaseNotesFeedUrl("https://guiaflow.pro");
 
@@ -64,10 +66,10 @@ export function stateAfterFeed({ stored, current, notesVersion, entries = RELEAS
   return { lastSeen, lastSeenNotes, pending: pendingFor({ lastSeen, current, lastSeenNotes, notesVersion, entries }) };
 }
 
-/** O contador da captura vence o selo; sem captura, NOVO enquanto houver novidade. */
-export function badgeFor({ count = 0, pending = false, newLabel = "NEW" } = {}) {
+/** O contador da captura vence o selo; sem captura, "!" enquanto houver novidade. */
+export function badgeFor({ count = 0, pending = false } = {}) {
   if (count) return { text: String(count), color: BADGE_COUNT_COLOR };
-  if (pending) return { text: String(newLabel).slice(0, 4), color: BADGE_NEW_COLOR };
+  if (pending) return { text: BADGE_NEW_TEXT, color: BADGE_NEW_COLOR };
   return { text: "", color: BADGE_COUNT_COLOR };
 }
 

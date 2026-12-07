@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   BADGE_NEW_COLOR,
+  BADGE_NEW_TEXT,
   PROD_RELEASE_NOTES_URL,
   WHATS_NEW_PREVIEW,
   badgeFor,
@@ -77,11 +78,15 @@ test("selo acende quando o site publica novidades do editor, mesmo sem atualizar
   );
 });
 
-test("selo: contador da captura vence; NOVO cabe em 4 letras", () => {
+test("selo: contador da captura vence; novidade usa ! em todos os idiomas", () => {
+  assert.equal(BADGE_NEW_TEXT, "!");
   assert.deepEqual(badgeFor({ count: 3, pending: true }), { text: "3", color: "#1A4D6D" });
-  assert.deepEqual(badgeFor({ pending: true, newLabel: "NOVO" }), { text: "NOVO", color: BADGE_NEW_COLOR });
+  assert.deepEqual(badgeFor({ pending: true }), { text: "!", color: BADGE_NEW_COLOR });
   assert.equal(badgeFor({}).text, "");
-  for (const loc of SUPPORTED_LOCALES) assert.ok(catalogs[loc]["ext.news.badge"].length <= 4, loc);
+  for (const loc of SUPPORTED_LOCALES) {
+    assert.equal(catalogs[loc]["ext.news.badge"], BADGE_NEW_TEXT, loc);
+    assert.ok(catalogs[loc]["ext.news.badge"].length <= 1, loc);
+  }
 });
 
 test("popup: novidades do editor e da extensão, mais novo primeiro, 2 à mostra", () => {
